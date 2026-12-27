@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BORROWWISE | Empirical Survey on Borrowing Decisions</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    html { scroll-behavior: smooth; }
+    .likert-btn input:checked + span { background:#1e3a8a;color:#fff;border-color:#1e3a8a;box-shadow:0 2px 6px rgba(30,58,138,.25); }
+    .likert-btn span { transition:all .15s ease-in-out; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+<header class="bg-blue-950 text-white shadow-md"><div class="max-w-4xl mx-auto px-4 py-8 sm:py-10">
+  <div class="inline-block bg-amber-400 text-blue-950 text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full mb-3">DBA Empirical Research Study</div>
+  <h1 class="text-2xl sm:text-4xl font-bold tracking-tight">BORROWWISE</h1>
+  <p class="mt-2 text-blue-100 text-sm sm:text-base max-w-2xl leading-relaxed">An Empirical Analysis of Borrowing Decisions and Capital Mobilization Among Finance Industry Professionals</p>
+  <div class="mt-4 flex flex-wrap gap-3 text-xs text-blue-200"><span class="bg-blue-900/70 px-3 py-1 rounded-full">Estimated time: 5–7 minutes</span><span class="bg-blue-900/70 px-3 py-1 rounded-full">No Direct Identifiers Requested</span><span class="bg-blue-900/70 px-3 py-1 rounded-full">Academic Use Only</span></div>
+</div></header>
+<main class="max-w-4xl mx-auto px-4 py-8">
+  <div id="testModeBanner" class="hidden mb-6 bg-amber-100 border-l-4 border-amber-500 text-amber-900 p-4 rounded-r-lg shadow-sm"><p class="font-bold text-sm">SAFE DRY-RUN TEST MODE ACTIVE</p><p class="text-xs mt-1">This local test checks required fields and previews the submission data. It does not connect to or save anything in Supabase.</p></div>
+  <section id="confirmationScreen" class="hidden bg-white rounded-2xl shadow-lg border border-slate-200 p-8 text-center">
+    <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl font-bold">✓</div>
+    <h2 id="confirmTitle" class="text-2xl font-bold text-slate-900">Thank You for Participating!</h2>
+    <p id="confirmMessage" class="mt-3 text-slate-600 max-w-xl mx-auto leading-relaxed">Your response has been securely recorded in the BORROWWISE research database.</p>
+    <div id="dryRunPreview" class="hidden mt-6 text-left bg-slate-900 text-emerald-300 p-4 rounded-xl overflow-x-auto text-xs font-mono"><p class="text-amber-300 font-sans font-bold mb-2">Dry-Run Payload Preview (NOT saved to Supabase):</p><pre id="dryRunJson"></pre></div>
+    <p class="mt-6 text-xs text-slate-400">You may now safely close this window.</p>
+  </section>
+  <form id="borrowwiseForm" class="space-y-8" novalidate>
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+      <h2 class="text-lg font-bold text-blue-950 border-b border-slate-100 pb-3 mb-4">Research Overview &amp; Informed Consent</h2>
+      <p class="text-sm text-slate-600 leading-relaxed mb-3">This study investigates the central research question: <strong class="text-slate-900">“How do finance-industry professionals make decisions on borrowing (capital mobilization)?”</strong> Your responses will help examine the financial, economic, institutional, and risk-related factors shaping real-world borrowing practices.</p>
+      <ul class="text-xs sm:text-sm text-slate-600 list-disc pl-5 space-y-1 mb-5">
+        <li><strong>Voluntary Participation:</strong> You may decline or stop at any time before submitting.</li>
+        <li><strong>Privacy &amp; Confidentiality:</strong> No names, email addresses, account numbers, or confidential company figures are requested. Responses will be handled confidentially and analyzed for academic purposes.</li>
+        <li><strong>Data Use:</strong> Responses will be used for aggregated academic analysis. Please do not include identifying or confidential information in written answers.</li>
+      </ul>
+      <label class="flex items-start gap-3 p-4 bg-blue-50/70 border border-blue-200 rounded-xl cursor-pointer"><input type="checkbox" id="consent_given" name="consent_given" required class="mt-1 h-5 w-5" /><span class="text-sm text-slate-800 leading-snug"><strong>Informed Consent:</strong> I confirm that I work in the finance industry or have relevant experience in financial decision-making, understand the academic purpose of this study, and voluntarily agree to participate. <span class="text-red-600">*</span></span></label>
+    </section>
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+      <div class="mb-6 border-b border-slate-100 pb-3"><span class="text-xs font-bold uppercase tracking-wider text-blue-800">Section A</span><h2 class="text-xl font-bold text-slate-900">Respondent Profile</h2><p class="text-xs text-slate-500 mt-1">All fields in this section are required.</p></div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div><label for="decision_involvement" class="block text-sm font-semibold mb-1.5">Involvement in Borrowing / Financing Decisions *</label><select id="decision_involvement" name="decision_involvement" required class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white"><option value="">-- Select your involvement --</option><option value="Direct decision-maker">Direct decision-maker</option><option value="Recommends or evaluates borrowing">Recommends or evaluates borrowing</option><option value="Approves borrowing">Approves borrowing</option><option value="Facilitates or processes borrowing">Facilitates or processes borrowing</option><option value="Observes borrowing decisions">Observes borrowing decisions</option><option value="Other">Other</option></select></div>
+        <div><label for="role" class="block text-sm font-semibold mb-1.5">1. Current Position / Role *</label><select id="role" name="role" required class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white"><option value="">-- Select your role --</option><option>Financial Analyst / Senior Analyst</option><option>Credit / Risk Officer or Manager</option><option>Treasury / Cash Management Officer</option><option>Relationship Manager / Corporate Banker</option><option>Finance Manager / Controller / CFO</option><option>Accountant / Auditor</option><option>Investment / Portfolio Manager</option><option>Other Finance Role</option></select></div>
+        <div><label for="institution_type" class="block text-sm font-semibold mb-1.5">2. Type of Financial Institution / Organization *</label><select id="institution_type" name="institution_type" required class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white"><option value="">-- Select institution type --</option><option>Commercial / Universal Bank</option><option>Rural / Thrift / Development Bank</option><option>Investment Bank / Brokerage / Asset Management</option><option>Insurance / Pre-Need Company</option><option>Microfinance / Lending Institution / Fintech</option><option>Corporate Finance Department (Non-Financial)</option><option>Government Financial Institution / Regulator</option><option>Other Organization</option></select></div>
+        <div><label for="experience_years" class="block text-sm font-semibold mb-1.5">3. Years of Professional Experience *</label><select id="experience_years" name="experience_years" required class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white"><option value="">-- Select experience --</option><option>Less than 2 years</option><option>2–5 years</option><option>6–10 years</option><option>11–15 years</option><option>More than 15 years</option></select></div>
+        <div class="md:col-span-2"><label for="specialization" class="block text-sm font-semibold mb-1.5">4. Primary Area of Specialization *</label><select id="specialization" name="specialization" required class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white"><option value="">-- Select specialization --</option><option>Corporate Lending / Credit Analysis</option><option>Treasury &amp; Capital Markets</option><option>Financial Planning &amp; Analysis (FP&amp;A)</option><option>Risk Management &amp; Compliance</option><option>Retail / Commercial Banking</option><option>Auditing / Accounting / Tax</option><option>Investment &amp; Wealth Management</option><option>Other Specialization</option></select></div>
+      </div>
+    </section>
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8"><div class="mb-5 border-b border-slate-100 pb-3"><span class="text-xs font-bold uppercase tracking-wider text-blue-800">Section B</span><h2 class="text-xl font-bold">Borrowing Decision Factors</h2><p class="text-sm text-slate-600 mt-1">How strongly does each factor influence your organization’s or clients’ decision to borrow?</p><p class="text-xs text-slate-500 mt-2 bg-slate-50 p-2.5 rounded-lg border">Scale: 1 = Not at All Influential | 2 = Slightly | 3 = Moderately | 4 = Very | 5 = Extremely Influential</p></div><div id="sectionBContainer" class="divide-y divide-slate-100"></div></section>
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8"><div class="mb-5 border-b border-slate-100 pb-3"><span class="text-xs font-bold uppercase tracking-wider text-blue-800">Section C</span><h2 class="text-xl font-bold">Capital Mobilization Strategies</h2><p class="text-sm text-slate-600 mt-1">How frequently or favorably does your organization/practice utilize the following financing options?</p><p class="text-xs text-slate-500 mt-2 bg-slate-50 p-2.5 rounded-lg border">Scale: 1 = Never / Not Preferred | 2 = Rarely | 3 = Occasionally | 4 = Frequently | 5 = Primary / Strongly Preferred</p></div><div id="sectionCContainer" class="divide-y divide-slate-100"></div></section>
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8"><div class="mb-5 border-b border-slate-100 pb-3"><span class="text-xs font-bold uppercase tracking-wider text-blue-800">Section D</span><h2 class="text-xl font-bold">Financial Risk &amp; Decision-Making</h2><p class="text-sm text-slate-600 mt-1">Please indicate your level of agreement with each statement below.</p><p class="text-xs text-slate-500 mt-2 bg-slate-50 p-2.5 rounded-lg border">Scale: 1 = Strongly Disagree | 2 = Disagree | 3 = Neutral | 4 = Agree | 5 = Strongly Agree</p></div><div id="sectionDContainer" class="divide-y divide-slate-100"></div></section>
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8"><div class="mb-6 border-b border-slate-100 pb-3"><span class="text-xs font-bold uppercase tracking-wider text-blue-800">Section E</span><h2 class="text-xl font-bold">Professional Insights</h2><p class="text-xs text-slate-500 mt-1">Optional open-ended questions. Please do not include confidential company names or figures.</p></div><div class="space-y-5">
+      <div><label for="q30_top_consideration" class="block text-sm font-semibold mb-1.5">30. What is the single most important consideration when deciding whether to borrow?</label><textarea id="q30_top_consideration" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Type your brief response here..."></textarea></div>
+      <div><label for="q31_financing_challenges" class="block text-sm font-semibold mb-1.5">31. What are the most common challenges borrowers face when accessing financing today?</label><textarea id="q31_financing_challenges" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Type your brief response here..."></textarea></div>
+      <div><label for="q32_recommendations" class="block text-sm font-semibold mb-1.5">32. What recommendations would you give to managers for responsible borrowing and capital mobilization?</label><textarea id="q32_recommendations" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Type your brief response here..."></textarea></div>
+    </div></section>
+    <div id="errorBox" class="hidden bg-red-50 border border-red-300 text-red-800 px-4 py-3 rounded-xl text-sm font-medium"></div>
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pb-8"><p class="text-xs text-slate-500">Fields marked with * are required.</p><button type="submit" id="submitBtn" class="w-full sm:w-auto bg-blue-900 hover:bg-blue-800 disabled:bg-slate-400 text-white font-bold px-8 py-3.5 rounded-xl shadow-md">Submit Survey Response</button></div>
+  </form>
+</main>
+<footer class="bg-slate-900 text-slate-400 text-xs py-6 text-center px-4">BORROWWISE Academic Research Platform • Built for DBA Empirical Analysis</footer>
+<script>
+  // Replace this placeholder only with the Supabase PUBLIC anon/publishable key. Never use service_role or a secret key here.
+  const SUPABASE_URL = 'https://mjnxiukdwhpxlqqndidp.supabase.co';
+  const SUPABASE_ANON_KEY = 'PASTE_YOUR_SUPABASE_ANON_KEY_HERE';
+  const urlParams = new URLSearchParams(window.location.search);
+  const isDryRun = urlParams.get('test') === 'true';
+  if (isDryRun) {
+    document.getElementById('testModeBanner').classList.remove('hidden');
+    document.getElementById('submitBtn').textContent = 'Test Submit (Dry Run Only)';
+  }
+  let supabaseClient = null;
+  if (!isDryRun && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('PASTE_YOUR')) {
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+  const sectionBQuestions = [
+    {id:'q5_interest_rates',label:'5. Prevailing interest rates'},
+    {id:'q6_borrowing_cost',label:'6. Total cost of borrowing (fees, spreads, covenants)'},
+    {id:'q7_repayment_capacity',label:'7. Repayment capacity (e.g., Debt Service Coverage Ratio)'},
+    {id:'q8_cash_flow',label:'8. Cash flow stability and predictability'},
+    {id:'q9_creditworthiness',label:'9. Borrower creditworthiness / credit history'},
+    {id:'q10_collateral',label:'10. Collateral or security requirements'},
+    {id:'q11_debt_equity',label:'11. Current debt-to-equity (leverage) ratio'},
+    {id:'q12_loan_maturity',label:'12. Loan maturity and amortization structure'},
+    {id:'q13_economic_conditions',label:'13. Macroeconomic conditions (inflation, GDP, FX rates)'},
+    {id:'q14_business_opportunities',label:'14. Business expansion or investment opportunities'},
+    {id:'q15_financial_risk',label:'15. Overall financial and default risk'},
+    {id:'q16_alternative_financing',label:'16. Availability and terms of alternative financing'}
+  ];
+  const sectionCQuestions = [
+    {id:'q17_bank_loans',label:'17. Commercial bank loans / credit lines'},
+    {id:'q18_corporate_bonds',label:'18. Corporate bonds / commercial paper'},
+    {id:'q19_government_financing',label:'19. Government financing programs / soft loans'},
+    {id:'q20_private_lending',label:'20. Private lending / non-bank financial institutions'},
+    {id:'q21_internal_financing',label:'21. Internal financing (retained earnings / operating cash)'},
+    {id:'q22_equity_financing',label:'22. Equity financing (new shares / venture capital)'},
+    {id:'q23_debt_refinancing',label:'23. Debt refinancing / restructuring existing facilities'}
+  ];
+  const sectionDQuestions = [
+    {id:'q24_interest_rate_changes',label:'24. Rising interest rates significantly delay or reduce our willingness to take on new debt.'},
+    {id:'q25_inflation',label:'25. High inflation prompts us to lock in fixed-rate or longer-term financing sooner.'},
+    {id:'q26_economic_uncertainty',label:'26. Economic uncertainty causes us to prioritize liquidity preservation over leveraged expansion.'},
+    {id:'q27_debt_capacity',label:'27. Our organization relies on strict quantitative metrics (e.g., DSCR, Debt/EBITDA) to determine debt capacity.'},
+    {id:'q28_expected_returns',label:'28. Borrowing is approved only when expected project returns exceed the after-tax cost of debt (or WACC).'},
+    {id:'q29_pecking_order',label:'29. We consistently follow a “pecking order” approach, exhausting internal funds before raising external debt.'}
+  ];
+  function renderLikertSection(containerId, questions) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = questions.map(q => `<div class="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"><div class="text-sm font-medium text-slate-800 sm:max-w-md">${q.label} <span class="text-red-600">*</span></div><div class="flex items-center gap-2">${[1,2,3,4,5].map(n => `<label class="likert-btn cursor-pointer"><input type="radio" name="${q.id}" value="${n}" class="sr-only" required /><span class="flex items-center justify-center w-10 h-10 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-700">${n}</span></label>`).join('')}</div></div>`).join('');
+  }
+  renderLikertSection('sectionBContainer',sectionBQuestions);
+  renderLikertSection('sectionCContainer',sectionCQuestions);
+  renderLikertSection('sectionDContainer',sectionDQuestions);
+  const form = document.getElementById('borrowwiseForm');
+  const errorBox = document.getElementById('errorBox');
+  const submitBtn = document.getElementById('submitBtn');
+  let isSubmitting = false;
+  function showError(message) { errorBox.textContent = message; errorBox.classList.remove('hidden'); errorBox.scrollIntoView({behavior:'smooth',block:'center'}); }
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    errorBox.classList.add('hidden');
+    if (!document.getElementById('consent_given').checked) return showError('Please check the Informed Consent box before submitting.');
+    const profileFields = ['decision_involvement','role','institution_type','experience_years','specialization'];
+    const payload = {consent_given:true,is_test:false};
+    for (const field of profileFields) {
+      const element = document.getElementById(field);
+      const value = element.value.trim();
+      if (!value) return showError('Please complete all required dropdown questions in Section A.');
+      payload[field] = value;
+    }
+    const allLikert = [...sectionBQuestions,...sectionCQuestions,...sectionDQuestions];
+    for (const q of allLikert) {
+      const checked = document.querySelector(`input[name="${q.id}"]:checked`);
+      if (!checked) return showError(`Please select a 1–5 rating for: "${q.label}"`);
+      payload[q.id] = parseInt(checked.value,10);
+    }
+    payload.q30_top_consideration = document.getElementById('q30_top_consideration').value.trim() || null;
+    payload.q31_financing_challenges = document.getElementById('q31_financing_challenges').value.trim() || null;
+    payload.q32_recommendations = document.getElementById('q32_recommendations').value.trim() || null;
+    if (isDryRun) {
+      form.classList.add('hidden');
+      document.getElementById('confirmationScreen').classList.remove('hidden');
+      document.getElementById('confirmTitle').textContent = 'Dry-Run Test Passed!';
+      document.getElementById('confirmMessage').textContent = 'All required fields passed local validation. No data was sent to Supabase.';
+      document.getElementById('dryRunPreview').classList.remove('hidden');
+      document.getElementById('dryRunJson').textContent = JSON.stringify(payload,null,2);
+      window.scrollTo({top:0,behavior:'smooth'});
+      return;
+    }
+    if (!supabaseClient) return showError('Supabase is not configured yet. Add your public anon/publishable key to SUPABASE_ANON_KEY in index.html.');
+    isSubmitting = true; submitBtn.disabled = true; submitBtn.textContent = 'Submitting securely...';
+    try {
+      const {error} = await supabaseClient.from('survey_responses').insert([payload]);
+      if (error) throw error;
+      form.classList.add('hidden');
+      document.getElementById('confirmationScreen').classList.remove('hidden');
+      document.getElementById('confirmTitle').textContent = 'Thank You for Participating!';
+      document.getElementById('confirmMessage').textContent = 'Your response has been recorded. Thank you for contributing to this academic study.';
+      window.scrollTo({top:0,behavior:'smooth'});
+    } catch (err) {
+      console.error('Submission error:',err);
+      showError('Could not save your response: '+(err.message || 'Please check your internet connection and database configuration.'));
+      isSubmitting = false; submitBtn.disabled = false; submitBtn.textContent = 'Submit Survey Response';
+    }
+  });
+</script>
+</body>
+</html>
