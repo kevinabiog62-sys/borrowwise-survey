@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BORROWWISE | Admin Analytics Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-blue-950 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-amber-400">BORROWWISE Research Suite</span>
+        <h1 class="text-xl sm:text-2xl font-bold">Admin Analytics Dashboard</h1>
+      </div>
+      <div id="headerActions" class="hidden flex items-center gap-3">
+        <button id="refreshBtn" class="bg-blue-800 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition cursor-pointer">
+          Refresh Data
+        </button>
+        <button id="exportCsvBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition cursor-pointer">
+          Export CSV
+        </button>
+        <button id="logoutBtn" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-4 py-2 rounded-lg transition cursor-pointer">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-8">
+
+    <!-- Login Card -->
+    <section id="loginSection" class="max-w-md mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 p-8 mt-10">
+      <h2 class="text-xl font-bold text-slate-900">Admin Sign In</h2>
+      <p class="text-xs text-slate-500 mt-1 mb-6">
+        Sign in with your Supabase Auth admin account to view and analyze actual survey responses securely.
+      </p>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label for="adminEmail" class="block text-sm font-semibold text-slate-700 mb-1">Email</label>
+          <input type="email" id="adminEmail" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-900" placeholder="you@example.com" />
+        </div>
+        <div>
+          <label for="adminPassword" class="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+          <input type="password" id="adminPassword" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-900" placeholder="••••••••" />
+        </div>
+        <div id="loginError" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs p-3 rounded-lg"></div>
+        <button type="submit" id="loginBtn" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-2.5 rounded-lg transition cursor-pointer">
+          Sign In
+        </button>
+      </form>
+    </section>
+
+    <!-- Dashboard Content (Hidden until authenticated) -->
+    <section id="dashboardSection" class="hidden space-y-8">
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+          <p class="text-xs font-semibold uppercase text-slate-500">Actual Responses (n)</p>
+          <p id="kpiTotal" class="text-3xl font-bold text-blue-950 mt-1">0</p>
+          <p id="kpiTargetNote" class="text-xs text-slate-500 mt-1">Target: ~30 respondents</p>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+          <p class="text-xs font-semibold uppercase text-slate-500">Top Borrowing Factor</p>
+          <p id="kpiTopFactor" class="text-sm font-bold text-slate-900 mt-2 leading-snug">—</p>
+          <p id="kpiTopFactorMean" class="text-xs text-emerald-700 font-semibold mt-1"></p>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+          <p class="text-xs font-semibold uppercase text-slate-500">Top Capital Strategy</p>
+          <p id="kpiTopStrategy" class="text-sm font-bold text-slate-900 mt-2 leading-snug">—</p>
+          <p id="kpiTopStrategyMean" class="text-xs text-emerald-700 font-semibold mt-1"></p>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+          <p class="text-xs font-semibold uppercase text-slate-500">Last Updated</p>
+          <p id="kpiUpdated" class="text-sm font-bold text-slate-900 mt-2">—</p>
+          <p class="text-xs text-slate-500 mt-1">Live from Supabase</p>
+        </div>
+      </div>
+
+      <!-- Empty State Alert -->
+      <div id="emptyState" class="hidden bg-amber-50 border border-amber-300 text-amber-900 rounded-xl p-6 text-center">
+        <p class="font-bold">No completed survey responses yet.</p>
+        <p class="text-sm mt-1">Once respondents submit the survey at <code>index.html</code>, click <strong>Refresh Data</strong> to generate charts and statistical rankings.</p>
+      </div>
+
+      <!-- Charts Grid -->
+      <div id="chartsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <h3 class="text-sm font-bold text-slate-900 mb-4">Decision Involvement</h3>
+          <div class="h-64"><canvas id="chartInvolvement"></canvas></div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <h3 class="text-sm font-bold text-slate-900 mb-4">Years of Experience</h3>
+          <div class="h-64"><canvas id="chartExperience"></canvas></div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <h3 class="text-sm font-bold text-slate-900 mb-4">Institution Type</h3>
+          <div class="h-64"><canvas id="chartInstitution"></canvas></div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <h3 class="text-sm font-bold text-slate-900 mb-4">Role / Position</h3>
+          <div class="h-64"><canvas id="chartRole"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Statistical Table: Section B -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-6 border-b border-slate-100">
+          <h3 class="text-lg font-bold text-blue-950">Section B: Borrowing Decision Factors (Ranked by Weighted Mean)</h3>
+          <p class="text-xs text-slate-500 mt-1">1.00–1.80 Not Influential | 1.81–2.60 Slightly | 2.61–3.40 Moderately | 3.41–4.20 Very | 4.21–5.00 Extremely Influential</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="px-5 py-3">Rank</th>
+                <th class="px-5 py-3">Factor</th>
+                <th class="px-5 py-3 text-right">n</th>
+                <th class="px-5 py-3 text-right">Mean</th>
+                <th class="px-5 py-3 text-right">SD</th>
+                <th class="px-5 py-3">Interpretation</th>
+              </tr>
+            </thead>
+            <tbody id="tableSectionB" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Statistical Table: Section C -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-6 border-b border-slate-100">
+          <h3 class="text-lg font-bold text-blue-950">Section C: Capital Mobilization Strategies (Ranked by Weighted Mean)</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="px-5 py-3">Rank</th>
+                <th class="px-5 py-3">Strategy</th>
+                <th class="px-5 py-3 text-right">n</th>
+                <th class="px-5 py-3 text-right">Mean</th>
+                <th class="px-5 py-3 text-right">SD</th>
+                <th class="px-5 py-3">Interpretation</th>
+              </tr>
+            </thead>
+            <tbody id="tableSectionC" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Statistical Table: Section D -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-6 border-b border-slate-100">
+          <h3 class="text-lg font-bold text-blue-950">Section D: Financial Risk &amp; Decision-Making</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="px-5 py-3">Rank</th>
+                <th class="px-5 py-3">Statement</th>
+                <th class="px-5 py-3 text-right">n</th>
+                <th class="px-5 py-3 text-right">Mean</th>
+                <th class="px-5 py-3 text-right">SD</th>
+                <th class="px-5 py-3">Interpretation</th>
+              </tr>
+            </thead>
+            <tbody id="tableSectionD" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Open-Ended Qualitative Insights -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <h3 class="text-sm font-bold text-blue-950 mb-3">Q30: Top Consideration</h3>
+          <ul id="listQ30" class="space-y-2 text-xs text-slate-700 max-h-80 overflow-y-auto"></ul>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <h3 class="text-sm font-bold text-blue-950 mb-3">Q31: Financing Challenges</h3>
+          <ul id="listQ31" class="space-y-2 text-xs text-slate-700 max-h-80 overflow-y-auto"></ul>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <h3 class="text-sm font-bold text-blue-950 mb-3">Q32: Recommendations</h3>
+          <ul id="listQ32" class="space-y-2 text-xs text-slate-700 max-h-80 overflow-y-auto"></ul>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // SUPABASE CONFIGURATION (Use ONLY your public anon/publishable key!)
+    // =========================================================================
+    const SUPABASE_URL = 'https://mjnxiukdwhpxlqqndidp.supabase.co';
+    const SUPABASE_ANON_KEY = 'PASTE_YOUR_SUPABASE_ANON_KEY_HERE';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let cachedRows = [];
+    const chartInstances = {};
+
+    const sectionB = [
+      { id: 'q5_interest_rates', label: 'Q5. Prevailing interest rates' },
+      { id: 'q6_borrowing_cost', label: 'Q6. Total cost of borrowing' },
+      { id: 'q7_repayment_capacity', label: 'Q7. Repayment capacity (DSCR)' },
+      { id: 'q8_cash_flow', label: 'Q8. Cash flow stability & predictability' },
+      { id: 'q9_creditworthiness', label: 'Q9. Borrower creditworthiness' },
+      { id: 'q10_collateral', label: 'Q10. Collateral / security requirements' },
+      { id: 'q11_debt_equity', label: 'Q11. Debt-to-equity (leverage) ratio' },
+      { id: 'q12_loan_maturity', label: 'Q12. Loan maturity & amortization' },
+      { id: 'q13_economic_conditions', label: 'Q13. Macroeconomic conditions' },
+      { id: 'q14_business_opportunities', label: 'Q14. Business expansion opportunities' },
+      { id: 'q15_financial_risk', label: 'Q15. Overall financial & default risk' },
+      { id: 'q16_alternative_financing', label: 'Q16. Availability of alternative financing' }
+    ];
+
+    const sectionC = [
+      { id: 'q17_bank_loans', label: 'Q17. Commercial bank loans / credit lines' },
+      { id: 'q18_corporate_bonds', label: 'Q18. Corporate bonds / commercial paper' },
+      { id: 'q19_government_financing', label: 'Q19. Government financing programs' },
+      { id: 'q20_private_lending', label: 'Q20. Private lending / non-banks' },
+      { id: 'q21_internal_financing', label: 'Q21. Internal financing (retained earnings)' },
+      { id: 'q22_equity_financing', label: 'Q22. Equity financing' },
+      { id: 'q23_debt_refinancing', label: 'Q23. Debt refinancing / restructuring' }
+    ];
+
+    const sectionD = [
+      { id: 'q24_interest_rate_changes', label: 'Q24. Rising rates delay/reduce new debt' },
+      { id: 'q25_inflation', label: 'Q25. High inflation prompts fixed-rate locking' },
+      { id: 'q26_economic_uncertainty', label: 'Q26. Uncertainty shifts focus to liquidity' },
+      { id: 'q27_debt_capacity', label: 'Q27. Strict metrics govern debt capacity' },
+      { id: 'q28_expected_returns', label: 'Q28. Project return must exceed debt cost/WACC' },
+      { id: 'q29_pecking_order', label: 'Q29. Pecking order: internal funds before debt' }
+    ];
+
+    // Auth Handling
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('adminEmail').value.trim();
+      const password = document.getElementById('adminPassword').value;
+      const errBox = document.getElementById('loginError');
+      errBox.classList.add('hidden');
+
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        errBox.textContent = error.message;
+        errBox.classList.remove('hidden');
+        return;
+      }
+      showDashboard();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      document.getElementById('dashboardSection').classList.add('hidden');
+      document.getElementById('headerActions').classList.add('hidden');
+      document.getElementById('loginSection').classList.remove('hidden');
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', loadData);
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+
+    async function checkSession() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session) showDashboard();
+    }
+
+    function showDashboard() {
+      document.getElementById('loginSection').classList.add('hidden');
+      document.getElementById('dashboardSection').classList.remove('hidden');
+      document.getElementById('headerActions').classList.remove('hidden');
+      loadData();
+    }
+
+    async function loadData() {
+      const { data, error } = await supabaseClient
+        .from('survey_responses')
+        .select('*')
+        .eq('is_test', false)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        alert('Error loading data: ' + error.message);
+        return;
+      }
+
+      cachedRows = data || [];
+      document.getElementById('kpiTotal').textContent = cachedRows.length;
+      document.getElementById('kpiUpdated').textContent = new Date().toLocaleTimeString();
+
+      if (cachedRows.length === 0) {
+        document.getElementById('emptyState').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('emptyState').classList.add('hidden');
+
+      renderPieOrBar('chartInvolvement', countField(cachedRows, 'decision_involvement'), 'doughnut');
+      renderPieOrBar('chartExperience', countField(cachedRows, 'experience_years'), 'bar');
+      renderPieOrBar('chartInstitution', countField(cachedRows, 'institution_type'), 'bar');
+      renderPieOrBar('chartRole', countField(cachedRows, 'role'), 'bar');
+
+      const statsB = computeStats(cachedRows, sectionB, ['Not Influential', 'Slightly Influential', 'Moderately Influential', 'Very Influential', 'Extremely Influential']);
+      const statsC = computeStats(cachedRows, sectionC, ['Not Preferred', 'Rarely', 'Occasionally', 'Frequently', 'Primary / Strongly Preferred']);
+      const statsD = computeStats(cachedRows, sectionD, ['Strongly Disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly Agree']);
+
+      renderTable('tableSectionB', statsB);
+      renderTable('tableSectionC', statsC);
+      renderTable('tableSectionD', statsD);
+
+      if (statsB.length) {
+        document.getElementById('kpiTopFactor').textContent = statsB[0].label;
+        document.getElementById('kpiTopFactorMean').textContent = `Mean: ${statsB[0].mean.toFixed(2)}`;
+      }
+      if (statsC.length) {
+        document.getElementById('kpiTopStrategy').textContent = statsC[0].label;
+        document.getElementById('kpiTopStrategyMean').textContent = `Mean: ${statsC[0].mean.toFixed(2)}`;
+      }
+
+      renderOpenEnded('listQ30', cachedRows, 'q30_top_consideration');
+      renderOpenEnded('listQ31', cachedRows, 'q31_financing_challenges');
+      renderOpenEnded('listQ32', cachedRows, 'q32_recommendations');
+    }
+
+    function countField(rows, field) {
+      const counts = {};
+      rows.forEach(r => {
+        const key = r[field] || 'Unspecified';
+        counts[key] = (counts[key] || 0) + 1;
+      });
+      return counts;
+    }
+
+    function renderPieOrBar(canvasId, counts, type) {
+      if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      chartInstances[canvasId] = new Chart(ctx, {
+        type,
+        data: {
+          labels: Object.keys(counts),
+          datasets: [{
+            label: 'Respondents',
+            data: Object.values(counts),
+            backgroundColor: ['#1e3a8a', '#2563eb', '#0284c7', '#0d9488', '#d97706', '#dc2626', '#64748b', '#4f46e5']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: type === 'doughnut', position: 'bottom' } }
+        }
+      });
+    }
+
+    function computeStats(rows, items, labels) {
+      return items.map(item => {
+        const vals = rows.map(r => Number(r[item.id])).filter(v => !isNaN(v) && v >= 1 && v <= 5);
+        const n = vals.length;
+        const mean = n ? vals.reduce((a, b) => a + b, 0) / n : 0;
+        const variance = n > 1 ? vals.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / (n - 1) : 0;
+        const sd = Math.sqrt(variance);
+        let interp = '—';
+        if (n > 0) {
+          if (mean <= 1.80) interp = labels[0];
+          else if (mean <= 2.60) interp = labels[1];
+          else if (mean <= 3.40) interp = labels[2];
+          else if (mean <= 4.20) interp = labels[3];
+          else interp = labels[4];
+        }
+        return { label: item.label, n, mean, sd, interp };
+      }).sort((a, b) => b.mean - a.mean);
+    }
+
+    function renderTable(tbodyId, stats) {
+      const tbody = document.getElementById(tbodyId);
+      tbody.innerHTML = stats.map((s, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-3 font-bold text-blue-900">${idx + 1}</td>
+          <td class="px-5 py-3 font-medium text-slate-800">${s.label}</td>
+          <td class="px-5 py-3 text-right">${s.n}</td>
+          <td class="px-5 py-3 text-right font-bold">${s.mean.toFixed(2)}</td>
+          <td class="px-5 py-3 text-right text-slate-500">${s.sd.toFixed(2)}</td>
+          <td class="px-5 py-3 text-slate-600">${s.interp}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderOpenEnded(ulId, rows, field) {
+      const ul = document.getElementById(ulId);
+      const answers = rows.map(r => r[field]).filter(t => t && t.trim().length > 0);
+      if (!answers.length) {
+        ul.innerHTML = '<li class="text-slate-400 italic">No responses yet.</li>';
+        return;
+      }
+      ul.innerHTML = answers.map(a => `<li class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">${escapeHtml(a)}</li>`).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function exportCsv() {
+      if (!cachedRows.length) return alert('No data to export yet.');
+      const headers = Object.keys(cachedRows[0]);
+      const csvRows = [headers.join(',')];
+      cachedRows.forEach(row => {
+        const vals = headers.map(h => `"${String(row[h] ?? '').replace(/"/g, '""')}"`);
+        csvRows.push(vals.join(','));
+      });
+      const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `borrowwise_responses_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    checkSession();
+  </script>
+</body>
+</html>
