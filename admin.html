@@ -199,9 +199,9 @@
     // SUPABASE CONFIGURATION (Use ONLY your public anon/publishable key!)
     // =========================================================================
     const SUPABASE_URL = 'https://mjnxiukdwhpxlqqndidp.supabase.co';
-    const SUPABASE_ANON_KEY = 'PASTE_YOUR_SUPABASE_ANON_KEY_HERE';
+    const SUPABASE_ANON_KEY = 'sb_publishable_lO4S4kKGlKin2G-Z7IXCRg_nMiMP1cf';
 
-    const supabaseClient = window.supabase.createClient(sb_publishable_lO4S4kKGlKin2G-Z7IXCRg_nMiMP1cf);
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let cachedRows = [];
     const chartInstances = {};
